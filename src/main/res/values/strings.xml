@@ -1,8 +1,0 @@
-<resources>
-    <string name="app_name">finman</string>
-    <string name="notification_listener_label">Notification Listener</string>
-    <string name="overlay_service_label">finman</string>
-    <string name="action_settings">Settings</string>
-    <string name="open_month_picker">Month</string>
-    <string name="open_settings">Settings</string>
-</resources>
