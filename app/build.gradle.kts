@@ -16,12 +16,12 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.example.finman"
+    namespace = "com.dev064.finman"
     compileSdk = 37
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
-        applicationId = "com.example.finman"
+        applicationId = "com.dev064.finman"
         minSdk = 26
         targetSdk = 37
         versionCode = 1

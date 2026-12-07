@@ -119,7 +119,7 @@ git clone <this-repo>
 cd finman
 ./gradlew assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew installDebug           # installs on the connected device
-adb shell am start -n com.example.finman/.presentation.MainActivity
+adb shell am start -n com.dev064.finman/.presentation.MainActivity
 ```
 
 A signed release build (this is the one to hand to someone):
@@ -140,10 +140,10 @@ The setup screen is the normal path; these commands do the same thing for script
 ```bash
 # notification access
 adb shell cmd notification allow_listener \
-  com.example.finman/com.example.finman.service.TransactionNotificationListener
+  com.dev064.finman/com.dev064.finman.service.TransactionNotificationListener
 
 # draw the confirmation sheet over other apps
-adb shell appops set com.example.finman SYSTEM_ALERT_WINDOW allow
+adb shell appops set com.dev064.finman SYSTEM_ALERT_WINDOW allow
 ```
 
 The same switches exist in the system UI: **Settings → Notifications → Device & app notifications → Finman** and **Settings → Apps → Finman → Display over other apps**.
@@ -176,13 +176,13 @@ Rejections are explicit too: `skip pkg=... reason=negative_keyword(otp)`, `reaso
 Useful for a clean slate — wipes the database and the onboarding flag (the two Android switches usually need re-granting after this):
 
 ```bash
-adb shell pm clear com.example.finman
+adb shell pm clear com.dev064.finman
 ```
 
 ## Project layout
 
 ```
-app/src/main/java/com/example/finman/
+app/src/main/java/com/dev064/finman/
 ├── FinmanApplication.kt            manual DI entry point
 ├── data/
 │   ├── local/db/                   Room entities, DAO, converters, AppDatabase
