@@ -50,6 +50,10 @@ import com.example.finman.di.AppContainer
 import com.example.finman.presentation.format.dayLabel
 import com.example.finman.presentation.format.formatMonthLong
 import com.example.finman.presentation.format.formatMonthShort
+import com.example.finman.presentation.onboarding.PermissionStatus
+import com.example.finman.presentation.onboarding.notificationAccessIntent
+import com.example.finman.presentation.onboarding.overlayIntent
+import com.example.finman.presentation.onboarding.rememberPermissionStatus
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -71,6 +75,7 @@ fun HomeScreen(container: AppContainer) {
 
     val grouped = remember(transactions) { groupByDay(transactions) }
     val categories = remember(transactions) { categorySpend(transactions) }
+    val permissions = rememberPermissionStatus()
     val scheme = MaterialTheme.colorScheme
 
     LaunchedEffect(vm) {
@@ -127,6 +132,19 @@ fun HomeScreen(container: AppContainer) {
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                if (!permissions.allGranted) {
+                    item(key = "permissions") {
+                        PermissionBanner(
+                            status = permissions,
+                            onOpen = {
+                                context.startActivity(
+                                    if (!permissions.notificationAccess) notificationAccessIntent(context)
+                                    else overlayIntent(context)
+                                )
+                            }
+                        )
+                    }
+                }
                 item(key = "summary") {
                     SummaryCard(summary = summary, month = month)
                 }
@@ -161,6 +179,46 @@ fun HomeScreen(container: AppContainer) {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionBanner(status: PermissionStatus, onOpen: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.primaryContainer
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Finish setup",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = scheme.onPrimaryContainer
+                )
+                Text(
+                    text = when {
+                        !status.notificationAccess && !status.overlay ->
+                            "Notification access and display-over-apps are off."
+                        !status.notificationAccess -> "Notification access is off."
+                        else -> "Display over other apps is off."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onPrimaryContainer.copy(alpha = 0.8f)
+                )
+            }
+            TextButton(onClick = onOpen) {
+                Text(
+                    text = "Fix",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = scheme.onPrimaryContainer
+                )
             }
         }
     }

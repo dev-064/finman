@@ -2,7 +2,7 @@
 
 An Android expense tracker that logs transactions by itself, reading the bank notifications you already get.
 
-No statement uploads, no bank logins, no cloud account. A bank message arrives, Finman parses the amount, shows a small bottom sheet, and one tap later the transaction is in your ledger.
+No statement uploads, no bank logins, no cloud account. A bank message arrives, Finman parses the amount, shows a small bottom sheet, and one tap later the transaction is in your ledger. On first launch it walks you through the two Android switches it needs, no Settings archaeology.
 
 <p>
   <img src="docs/screenshots/home.png" width="300" alt="Month overview with category breakdown and day-grouped transactions" />
@@ -10,6 +10,11 @@ No statement uploads, no bank logins, no cloud account. A bank message arrives, 
 </p>
 
 ## Features
+
+**Guided first run**
+- A setup screen lists the two things Finman needs, explains each in one line, and opens the exact Settings page — Finman's own notification-access page via `ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS` on API 30+.
+- Status is re-read every time you return to the app, so the switch visibly flips to **On**, and the start button stays disabled until both are on.
+- Skipping is allowed; the home screen keeps a *Finish setup* banner until the switches are on.
 
 **Automatic capture**
 - A `NotificationListenerService` reads notifications from any app, so HDFC, ICICI, SBI, Axis, GPay, Paytm — whatever sends the message — all work with no per-bank setup.
@@ -83,26 +88,54 @@ The parser is deliberately dumb and predictable: one regex rule for the amount, 
 | SDKs | `minSdk 26`, `targetSdk 37`, `compileSdk 37` |
 | Tests | JUnit 4 — 6 unit tests |
 
-## Getting started
+## Install
 
-Requirements: JDK 17+ (AGP 9 also accepts newer JDKs), the Android SDK with platform 37 and build-tools 36.0.0, and an Android 8.0+ device.
+Finman ships as a single signed APK — no Play Store, no Android Studio.
+
+1. Copy `app-release.apk` to the phone (download link, or build it below) and open it. Android asks once to allow installs from the app you opened it from.
+2. Launch Finman. The first screen is the setup below.
+
+<p>
+  <img src="docs/screenshots/onboarding.png" width="300" alt="First-run setup screen with two permission steps and live On/Off status" />
+</p>
+
+### First-run setup
+
+Android does not allow an app to grant these two abilities with a dialog, so Finman deep-links to the exact page instead of leaving you to search Settings:
+
+| Step | What happens | What you tap |
+| --- | --- | --- |
+| 1. Notification access | Opens **Finman → Allow notification access** directly (API 30+) | Turn the switch on |
+| 2. Display over other apps | Opens the overlay list | Tap **Finman**, then allow |
+
+Each row shows **Off / On**, updates the moment you come back to the app, and **Start tracking** unlocks only when both are on. **Skip for now** still lets you in — the home screen then shows a *Finish setup* banner with the same shortcuts, so nothing is a dead end.
+
+## Build from source
+
+Requirements: JDK 17+ (AGP 9 also accepts newer JDKs), the Android SDK with platform 37 and build-tools 36.0.0.
 
 ```bash
 git clone <this-repo>
 cd finman
 ./gradlew assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
-```
-
-Install and launch without Android Studio:
-
-```bash
-./gradlew installDebug
+./gradlew installDebug           # installs on the connected device
 adb shell am start -n com.example.finman/.presentation.MainActivity
 ```
 
-### Grant the three permissions
+A signed release build (this is the one to hand to someone):
 
-The app cannot read notifications or draw over other apps without these. Do it once via adb:
+```bash
+cp keystore.properties.example keystore.properties   # then fill in real values
+keytool -genkeypair -keystore keystore/finman-release.jks -alias finman \
+  -keyalg RSA -keysize 2048 -validity 10000
+./gradlew assembleRelease        # app/build/outputs/apk/release/app-release.apk
+```
+
+`keystore.properties` and `*.jks` are git-ignored. Keep the keystore: every future update must be signed with the same key or Android refuses to install it over the old version. Without `keystore.properties` the release build falls back to the debug key so CI still produces an APK.
+
+### Grant the switches from a terminal (optional)
+
+The setup screen is the normal path; these commands do the same thing for scripted installs:
 
 ```bash
 # notification access
@@ -111,9 +144,6 @@ adb shell cmd notification allow_listener \
 
 # draw the confirmation sheet over other apps
 adb shell appops set com.example.finman SYSTEM_ALERT_WINDOW allow
-
-# notify about its own state
-adb shell pm grant com.example.finman android.permission.POST_NOTIFICATIONS
 ```
 
 The same switches exist in the system UI: **Settings → Notifications → Device & app notifications → Finman** and **Settings → Apps → Finman → Display over other apps**.
@@ -143,7 +173,7 @@ FinmanOverlay: saved id=12 amount=1250.0 category=FOOD
 
 Rejections are explicit too: `skip pkg=... reason=negative_keyword(otp)`, `reason=no_amount_match rule=...`, `drop pkg=... reason=parse_returned_null`.
 
-Useful for a clean slate (wipes the database and all grants):
+Useful for a clean slate — wipes the database and the onboarding flag (the two Android switches usually need re-granting after this):
 
 ```bash
 adb shell pm clear com.example.finman
@@ -205,6 +235,8 @@ It matches `₹500`, `Rs 1,250.50`, `INR 500`, `Rs.12,34,567.89` and a `₹` fol
 - Category is suggested as `OTHER` on the sheet; there is no auto-categorisation by merchant yet.
 - The CSV export covers one month at a time.
 - There is no settings screen yet: the listener, regex rules and preferences are configured through the system and adb.
+- Neither permission can be granted by an in-app dialog (Android has no runtime prompt for them). Finman deep-links to the right page; on builds where the overlay shortcut lands on the app list, the setup copy tells you to pick Finman from it.
+- The release APK is signed with a local keystore that is not in the repo, so builds from a fresh clone are signed with the debug key and cannot update an installed release build.
 
 ## Roadmap
 
