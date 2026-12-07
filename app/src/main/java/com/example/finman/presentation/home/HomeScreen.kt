@@ -155,7 +155,8 @@ fun HomeScreen(container: AppContainer) {
                             DayGroup(
                                 date = date,
                                 transactions = dayTransactions,
-                                onDelete = { vm.delete(it) }
+                                onDelete = { vm.delete(it) },
+                                showDateHeader = activeDate == null
                             )
                         }
                     }
