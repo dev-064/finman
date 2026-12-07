@@ -92,7 +92,7 @@ The parser is deliberately dumb and predictable: one regex rule for the amount, 
 
 Finman ships as a single signed APK — no Play Store, no Android Studio.
 
-1. Copy `app-release.apk` to the phone (download link, or build it below) and open it. Android asks once to allow installs from the app you opened it from.
+1. Copy `app-release.apk` to the phone ([download link](https://github.com/dev-064/finman/releases/tag/v1.0.0), or build it below) and open it. Android asks once to allow installs from the app you opened it from.
 2. Launch Finman. The first screen is the setup below.
 
 <p>
